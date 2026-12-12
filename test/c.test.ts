@@ -69,6 +69,18 @@ describe('C documentation syntax', () => {
     }
   })
 
+  it('recognizes C23 decimal floating suffixes', () => {
+    for (const number of ['1.0df', '1e2dd', '.5dl', '1.DF', '1e-2DD', ".1'2DL"]) {
+      expect(classes(`_Decimal32 value = ${number};`, number), number).toEqual(['number'])
+    }
+  })
+
+  it('keeps decimal floating suffixes off integers and hexadecimal floats', () => {
+    for (const number of ['1df', '0b1dd', '0x1p2dl', '1.0Df']) {
+      expect(classes(`value = ${number};`, number), number).toEqual([undefined])
+    }
+  })
+
   it('recognizes include paths, directives, tagged types, and calls', () => {
     const code = '#include <stdio.h>\n#define MAX 10\n// continued \\\n"still a comment"\nstruct point { int x; };\nint main(void) { printf("%d", MAX); return 0; }'
     expect(classes(code, '#include')).toEqual(['meta'])
