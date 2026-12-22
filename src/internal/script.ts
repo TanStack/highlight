@@ -77,6 +77,16 @@ function collectScriptInitialRanges(
     ) {
       return index
     }
+    // `</` cannot appear between a tag name and its `>`, so the tag never closes.
+    if (
+      tagBody &&
+      !expressions.length &&
+      !jsxDepth &&
+      character === '<' &&
+      next === '/'
+    ) {
+      return -1
+    }
 
     if (character === '/' && next === '/') {
       const end = findLineEnd(code, index + 2)
