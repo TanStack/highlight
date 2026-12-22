@@ -40,14 +40,14 @@ function collectScriptInitialRanges(
   jsxText: Uint8Array | undefined,
   ranges: Array<TokenRange>,
   index = 0,
-  limit = code.length,
+  lastBrace = jsx ? code.lastIndexOf('}') : -1,
   tagBody = false,
 ) {
   const objectBraces: Array<boolean> = []
   const expressions: Array<number> = []
   let jsxDepth = 0
 
-  while (index < limit) {
+  while (index < code.length) {
     const expression = expressions.at(-1)
     const inJsxText = jsxDepth > (expression || 0)
     const character = code[index]
@@ -146,7 +146,7 @@ function collectScriptInitialRanges(
       objectBraces.pop()
     } else if (objectBraces.at(-1) && /[A-Za-z_$]/.test(character)) {
       let end = index + 1
-      while (end < limit && /[\w$]/.test(code[end])) end++
+      while (end < code.length && /[\w$]/.test(code[end])) end++
       const before = previousCodeIndex(code, index, ranges)
       if ('{,;'.includes(code[before] || '\0')) {
         const after = end + (code.slice(end).match(/^(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*(?:\n|$))*/)?.[0].length || 0)
@@ -169,6 +169,7 @@ function collectScriptInitialRanges(
       character === '{' &&
       (expressions.length || tagBody)
     ) {
+      if (tagBody && index > lastBrace) return -1
       expressions.push(expressions.length ? expression! : jsxDepth)
       index++
       continue
@@ -218,7 +219,7 @@ function collectScriptInitialRanges(
       jsxText,
       ranges,
       nameStart + nameMatch[0].length,
-      limit,
+      lastBrace,
       true,
     )
     if (end < 0 || isTypeParameter(code, index, end, closing)) {

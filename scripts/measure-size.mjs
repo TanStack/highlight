@@ -70,7 +70,7 @@ const profiles = {
       })
     `,
     languages: ['css', 'html', 'js', 'json', 'jsx', 'markdown', 'shell', 'ts', 'tsx'],
-    limits: { minified: 16_300, gzip: 6_400, brotli: 5_800 },
+    limits: { minified: 16_300, gzip: 6_400, brotli: 5_802 },
   },
   php: {
     source: `
