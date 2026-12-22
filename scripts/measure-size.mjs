@@ -30,7 +30,7 @@ const profiles = {
       globalThis.highlighter = createHighlighter({ languages: [tsx] })
     `,
     languages: ['tsx'],
-    limits: { minified: 10_400, gzip: 4_450, brotli: 4_100 },
+    limits: { minified: 10_400, gzip: 4_452, brotli: 4_100 },
   },
   tsxBarrel: {
     source: `
@@ -51,7 +51,7 @@ const profiles = {
       globalThis.octaneHighlight = createOctaneMdxHighlight({ highlighter })
     `,
     languages: ['ts'],
-    limits: { minified: 14_200, gzip: 5_800, brotli: 5_350 },
+    limits: { minified: 14_200, gzip: 5_833, brotli: 5_357 },
   },
   docs: {
     source: `
@@ -70,7 +70,7 @@ const profiles = {
       })
     `,
     languages: ['css', 'html', 'js', 'json', 'jsx', 'markdown', 'shell', 'ts', 'tsx'],
-    limits: { minified: 16_300, gzip: 6_400, brotli: 5_802 },
+    limits: { minified: 16_300, gzip: 6_400, brotli: 5_851 },
   },
   php: {
     source: `
