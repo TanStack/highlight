@@ -40,14 +40,14 @@ function collectScriptInitialRanges(
   jsxText: Uint8Array | undefined,
   ranges: Array<TokenRange>,
   index = 0,
-  lastBrace = jsx ? code.lastIndexOf('}') : -1,
-  tagBody = false,
+  // A brace after the last possible tag end cannot close a tag attribute.
+  limit = jsx ? code.lastIndexOf('}', code.lastIndexOf('>')) : -1,
   failed: Array<number> = [],
 ) {
+  const tagBody = index > 0
   const objectBraces: Array<boolean> = []
   const expressions: Array<number> = []
   // Each open attribute expression needs its own later `}`.
-  let limit = lastBrace
   let jsxDepth = 0
 
   while (index < code.length) {
@@ -77,23 +77,10 @@ function collectScriptInitialRanges(
       }
     }
 
-    if (
-      tagBody &&
-      !expressions.length &&
-      !jsxDepth &&
-      character === '>'
-    ) {
-      return index
-    }
-    // `</` cannot appear between a tag name and its `>`, so the tag never closes.
-    if (
-      tagBody &&
-      !expressions.length &&
-      !jsxDepth &&
-      character === '<' &&
-      next === '/'
-    ) {
-      return -1
+    if (tagBody && !expressions.length && !jsxDepth) {
+      if (character === '>') return index
+      // A closing tag cannot start between an opening tag's name and its `>`.
+      if (character === '<' && next === '/') return -1
     }
 
     if (character === '/' && next === '/') {
@@ -207,7 +194,7 @@ function collectScriptInitialRanges(
       continue
     }
 
-    const closing = code[index + 1] === '/'
+    const closing = next === '/'
     const nameStart = index + (closing ? 2 : 1)
     const nameMatch = /^[A-Za-z][\w:.-]*/.exec(code.slice(nameStart))
     if (
@@ -233,7 +220,6 @@ function collectScriptInitialRanges(
       ranges,
       body,
       limit,
-      true,
       failed,
     )
     if (end < 0) failed[body] = limit
