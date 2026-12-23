@@ -29,6 +29,14 @@ it.each([jsx, tsx])('keeps scanning when $name attribute expressions close only 
   }
 })
 
+it.each([jsx, tsx])('ignores braces beyond the last possible $name tag end', (language) => {
+  const code = 'const before = <Before />; const value = ' +
+    '<A prop={'.repeat(10_000) + '/* ' + '}'.repeat(10_000) + ' */'
+  const ranges = language.tokenize(code, host)
+  const tags = ranges.filter((range) => range.className === 'tag')
+  expect(tags.map(({ start, end }) => code.slice(start, end))).toEqual(['Before'])
+})
+
 it.each([jsx, tsx])('still highlights deeply nested $name attributes', (language) => {
   const depth = 300
   const code = 'const value = ' + '<A prop={'.repeat(depth) + 'null' + '} />'.repeat(depth)
