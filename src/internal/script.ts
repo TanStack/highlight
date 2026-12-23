@@ -40,18 +40,26 @@ function collectScriptInitialRanges(
   jsxText: Uint8Array | undefined,
   ranges: Array<TokenRange>,
   index = 0,
-  limit = code.length,
+  lastBrace = jsx ? code.lastIndexOf('}') : -1,
   tagBody = false,
+  failed: Array<number> = [],
 ) {
   const objectBraces: Array<boolean> = []
   const expressions: Array<number> = []
+  // Each open attribute expression needs its own later `}`.
+  let limit = lastBrace
   let jsxDepth = 0
 
-  while (index < limit) {
+  while (index < code.length) {
     const expression = expressions.at(-1)
     const inJsxText = jsxDepth > (expression || 0)
     const character = code[index]
     const next = code[index + 1]
+
+    if (tagBody && character === '{') {
+      if (index > limit) return -1
+      limit = code.lastIndexOf('}', limit - 1)
+    }
 
     if (inJsxText) {
       if (character === '{') {
@@ -146,7 +154,7 @@ function collectScriptInitialRanges(
       objectBraces.pop()
     } else if (objectBraces.at(-1) && /[A-Za-z_$]/.test(character)) {
       let end = index + 1
-      while (end < limit && /[\w$]/.test(code[end])) end++
+      while (end < code.length && /[\w$]/.test(code[end])) end++
       const before = previousCodeIndex(code, index, ranges)
       if ('{,;'.includes(code[before] || '\0')) {
         const after = end + (code.slice(end).match(/^(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*(?:\n|$))*/)?.[0].length || 0)
@@ -175,6 +183,7 @@ function collectScriptInitialRanges(
     }
     if (!inJsxText && expressions.length && character === '}') {
       expressions.pop()
+      if (tagBody) limit = code.indexOf('}', limit + 1)
       index++
       continue
     }
@@ -211,16 +220,23 @@ function collectScriptInitialRanges(
       continue
     }
 
+    const body = nameStart + nameMatch[0].length
+    if (failed[body] === limit) {
+      index++
+      continue
+    }
     const end = collectScriptInitialRanges(
       code,
       true,
       jsxAtLineStart,
       jsxText,
       ranges,
-      nameStart + nameMatch[0].length,
+      body,
       limit,
       true,
+      failed,
     )
+    if (end < 0) failed[body] = limit
     if (end < 0 || isTypeParameter(code, index, end, closing)) {
       index++
       continue
@@ -228,13 +244,12 @@ function collectScriptInitialRanges(
 
     ranges.push({
       start: nameStart,
-      end: nameStart + nameMatch[0].length,
+      end: body,
       className: 'tag',
     })
 
     if (!closing) {
-      const attributeStart = nameStart + nameMatch[0].length
-      collectJsxAttributes(code, attributeStart, end, ranges)
+      collectJsxAttributes(code, body, end, ranges)
     }
     const selfClosing = /\/\s*$/.test(code.slice(nameStart, end))
     if (closing) jsxDepth--

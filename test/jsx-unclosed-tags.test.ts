@@ -15,3 +15,31 @@ it.each([jsx, tsx])('still closes $name tags around `</` in strings and expressi
   const ranges = language.tokenize(code, host)
   expect(ranges.filter((range) => range.className === 'tag')).toHaveLength(2)
 })
+
+it.each([jsx, tsx])('keeps scanning when $name attribute expressions never close', (language) => {
+  const code = '<A prop={'.repeat(10_000) + '>'
+  const ranges = language.tokenize(code, host)
+  expect(ranges.some((range) => range.className === 'tag')).toBe(false)
+})
+
+it.each([jsx, tsx])('keeps scanning when $name attribute expressions close only once', (language) => {
+  for (const suffix of ['}', '/* } */']) {
+    const ranges = language.tokenize('<A prop={'.repeat(10_000) + suffix, host)
+    expect(ranges.some((range) => range.className === 'tag')).toBe(false)
+  }
+})
+
+it.each([jsx, tsx])('still highlights deeply nested $name attributes', (language) => {
+  const depth = 300
+  const code = 'const value = ' + '<A prop={'.repeat(depth) + 'null' + '} />'.repeat(depth)
+  const ranges = language.tokenize(code, host)
+  expect(ranges.filter((range) => range.className === 'tag')).toHaveLength(depth)
+})
+
+it.each([jsx, tsx])('highlights the closed half of partially closed $name nesting', (language) => {
+  // Each failed outer tag used to rescan every inner tag, doubling the time per level.
+  const depth = 100
+  const code = 'const value = ' + '<A prop={'.repeat(depth) + 'null' + '} />'.repeat(depth / 2)
+  const ranges = language.tokenize(code, host)
+  expect(ranges.filter((range) => range.className === 'tag')).toHaveLength(depth / 2)
+})
