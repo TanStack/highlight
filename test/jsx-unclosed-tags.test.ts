@@ -88,3 +88,10 @@ it.each([jsx, tsx])('treats division after $name postfix updates as division', (
   tags.sort((left, right) => left.start - right.start)
   expect(tags.map(({ start, end }) => code.slice(start, end))).toEqual(['p', 'b', 'b', 'i', 'p'])
 })
+
+it.each([jsx, tsx])('keeps $name regexes after comments ending in ++', (language) => {
+  const code = 'const patterns = [\n  // C++\n  /\\.cpp$/,\n]'
+  const ranges = language.tokenize(code, host)
+  const literals = ranges.filter((range) => range.className === 'literal')
+  expect(literals.map(({ start, end }) => code.slice(start, end))).toEqual(['/\\.cpp$/'])
+})

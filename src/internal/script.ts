@@ -442,8 +442,8 @@ function isRegexStart(code: string, index: number) {
   // Keep the longest keyword, instanceof, plus its preceding word boundary.
   const before = code.slice(0, index).trimEnd().slice(-11)
   if (!before) return true
-  // A postfix increment or decrement is always followed by division.
-  if (/(?:\+\+|--)$/.test(before)) return false
+  // A postfix increment or decrement on the same line is followed by division.
+  if (/(?:\+\+|--)[^\S\n]*$/.test(code.slice(code.lastIndexOf('\n', index - 1) + 1, index))) return false
   if (/\b(?:case|delete|in|instanceof|of|return|throw|typeof|void|yield)$/.test(before)) {
     return true
   }
