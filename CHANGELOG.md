@@ -1,5 +1,14 @@
 # @tanstack/highlight
 
+## 1.2.13
+
+### Patch Changes
+
+- d546487: Keep JSX and TSX highlighting responsive when unclosed attributes are followed by braces after the last possible tag end.
+- bfec923: Skip JSX and TSX tag scans when a tag attribute expression has no closing brace.
+- a8ad7bb: Stop a run of unclosed JSX and TSX closing tags such as `a</a</` from taking exponential time to highlight.
+- 56630d1: Keep CRLF line endings together after highlighted comments and between numbered or decorated lines.
+
 ## 1.2.12
 
 ### Patch Changes
