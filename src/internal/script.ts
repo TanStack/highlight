@@ -56,7 +56,7 @@ function createJsxBraceScan(code: string, lastBrace: number) {
           match[0] === '/' &&
           code[index - 1] !== '<' &&
           code[index + 1] !== '>' &&
-          isRegexStart(code, index)
+          isRegexStart(code, index, true)
         ) {
           const regexEnd = findRegexEnd(code, index)
           if (regexEnd > index + 1) {
@@ -438,22 +438,26 @@ function isTypeParameter(
   )
 }
 
-function isRegexStart(code: string, index: number) {
+function isRegexStart(code: string, index: number, jsxBraceScan = false) {
   let end = index
   let sameLine = true
   while (end > 0 && /\s/.test(code[end - 1])) {
     if (/[\r\n\u2028\u2029]/.test(code[--end])) sameLine = false
   }
-  // Skip an update operator when checking whether its context starts an
-  // expression. A prefix update can take a regex, a postfix update cannot.
-  if (sameLine && /^(?:\+\+|--)$/.test(code.slice(Math.max(0, end - 2), end))) {
+  // Keep the longest keyword, instanceof, plus its preceding word boundary.
+  let before = code.slice(Math.max(0, end - 11), end)
+  if (sameLine && /(?:\+\+|--)$/.test(before)) {
+    // The brace scan must stop if it cannot safely skip a slash.
+    if (jsxBraceScan) return false
     end -= 2
     while (end > 0 && /\s/.test(code[end - 1])) {
       if (/[\r\n\u2028\u2029]/.test(code[--end])) return true
     }
+    before = code.slice(Math.max(0, end - 11), end)
+    // A word or bracket can end the operand of a postfix update. Other
+    // contexts, such as a closing control-flow parenthesis, are ambiguous.
+    if (!/[\w$\]]$/.test(before) || /\b(?:await|do|else)$/.test(before)) return true
   }
-  // Keep the longest keyword, instanceof, plus its preceding word boundary.
-  const before = code.slice(Math.max(0, end - 11), end)
   if (!before) return true
   if (/\b(?:case|delete|in|instanceof|of|return|throw|typeof|void|yield)$/.test(before)) {
     return true

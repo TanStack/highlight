@@ -30,7 +30,7 @@ const profiles = {
       globalThis.highlighter = createHighlighter({ languages: [tsx] })
     `,
     languages: ['tsx'],
-    limits: { minified: 10_905, gzip: 4_757, brotli: 4_329 },
+    limits: { minified: 10_995, gzip: 4_783, brotli: 4_367 },
   },
   tsxBarrel: {
     source: `
@@ -39,7 +39,7 @@ const profiles = {
       globalThis.highlighter = createHighlighter({ languages: [tsx] })
     `,
     languages: ['tsx'],
-    limits: { minified: 10_905, gzip: 4_755, brotli: 4_322 },
+    limits: { minified: 10_995, gzip: 4_781, brotli: 4_359 },
   },
   octane: {
     source: `
@@ -51,7 +51,7 @@ const profiles = {
       globalThis.octaneHighlight = createOctaneMdxHighlight({ highlighter })
     `,
     languages: ['ts'],
-    limits: { minified: 14_738, gzip: 6_126, brotli: 5_622 },
+    limits: { minified: 14_828, gzip: 6_154, brotli: 5_668 },
   },
   docs: {
     source: `
@@ -70,7 +70,7 @@ const profiles = {
       })
     `,
     languages: ['css', 'html', 'js', 'json', 'jsx', 'markdown', 'shell', 'ts', 'tsx'],
-    limits: { minified: 16_583, gzip: 6_681, brotli: 6_134 },
+    limits: { minified: 16_673, gzip: 6_712, brotli: 6_149 },
   },
   php: {
     source: `
@@ -186,7 +186,7 @@ const profiles = {
       globalThis.highlighter = defaultHighlighter
     `,
     languages: 'all',
-    limits: { minified: 83_000, gzip: 28_181, brotli: 25_230 },
+    limits: { minified: 83_000, gzip: 28_209, brotli: 25_244 },
   },
   reactAdapter: {
     source: `export * from './src/react.ts'`,

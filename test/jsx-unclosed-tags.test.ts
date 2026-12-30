@@ -97,8 +97,14 @@ it.each([jsx, tsx])('keeps $name regexes after comments ending in ++', (language
 })
 
 it.each([jsx, tsx])('keeps $name regexes after prefix updates', (language) => {
-  const code = 'const value = ++/re/.lastIndex'
-  const ranges = language.tokenize(code, host)
-  const literals = ranges.filter((range) => range.className === 'literal')
-  expect(literals.map(({ start, end }) => code.slice(start, end))).toEqual(['/re/'])
+  for (const code of [
+    'const value = ++/re/.lastIndex',
+    'const value = a / --/re/.lastIndex',
+    'if (ready) ++/re/.lastIndex',
+    'if (ready) {} --/re/.lastIndex',
+  ]) {
+    const ranges = language.tokenize(code, host)
+    const literals = ranges.filter((range) => range.className === 'literal')
+    expect(literals.map(({ start, end }) => code.slice(start, end))).toEqual(['/re/'])
+  }
 })
