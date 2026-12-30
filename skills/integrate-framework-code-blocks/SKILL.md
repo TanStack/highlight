@@ -8,7 +8,7 @@ description: >
 metadata:
   type: composition
   library: '@tanstack/highlight'
-  library_version: '1.2.16'
+  library_version: '1.2.17'
 requires:
   - 'configure-selective-highlighting'
   - 'integrate-markdown-pipelines'

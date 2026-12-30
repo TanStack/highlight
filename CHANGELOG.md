@@ -1,5 +1,11 @@
 # @tanstack/highlight
 
+## 1.2.17
+
+### Patch Changes
+
+- 7c4adee: Skip braces inside interpolated template literals with clear boundaries when looking for the end of a JSX or TSX tag.
+
 ## 1.2.16
 
 ### Patch Changes
