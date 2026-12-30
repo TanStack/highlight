@@ -460,7 +460,8 @@ function isRegexStart(code: string, index: number, jsxBraceScan = false) {
   }
   if (!before) return true
   // A keyword used as a property name, such as obj.return, ends an operand.
-  if (/(?<![\w$.])(?:case|delete|in|instanceof|of|return|throw|typeof|void|yield)$/.test(before)) {
+  // A spread, such as ...typeof, does not.
+  if (/(?<![\w$]|(?<!\.\.)\.)(?:case|delete|in|instanceof|of|return|throw|typeof|void|yield)$/.test(before)) {
     return true
   }
   return /[=([{,:;!&|?~+*%^<>-]$/.test(before)

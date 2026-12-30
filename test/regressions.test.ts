@@ -554,9 +554,10 @@ it.each(['js', 'ts', 'jsx', 'tsx'])('treats a slash after a keyword-named proper
     expect(tokens.map(token => token.value).join('')).toBe(code)
     expect(tokens.filter(token => token.className === 'literal')).toEqual([])
   }
-  const code = 'if (x) return /re/.test(y)'
-  const tokens = highlighter.tokenize(code, { lang }).tokens
-  expect(tokens.some(token => token.className === 'literal' && token.value === '/re/')).toBe(true)
+  for (const code of ['if (x) return /re/.test(y)', 'x = [...typeof /re/]', 'f(...void /re/)']) {
+    const tokens = highlighter.tokenize(code, { lang }).tokens
+    expect(tokens.some(token => token.className === 'literal' && token.value === '/re/')).toBe(true)
+  }
 })
 
 it.each(['js', 'ts', 'jsx', 'tsx'])('keeps lexical delimiters after object identifiers in %s', (lang) => {
