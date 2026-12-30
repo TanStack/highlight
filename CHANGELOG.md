@@ -1,5 +1,11 @@
 # @tanstack/highlight
 
+## 1.2.14
+
+### Patch Changes
+
+- 187b195: Keep JSX and TSX highlighting responsive when unclosed attributes are followed by braces inside comments or strings.
+
 ## 1.2.13
 
 ### Patch Changes
