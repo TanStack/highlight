@@ -80,3 +80,11 @@ it.each([jsx, tsx])('preserves $name tags around templates, regexes and division
   tags.sort((left, right) => left.start - right.start)
   expect(tags.map(({ start, end }) => code.slice(start, end))).toEqual(['Parent', 'Child'])
 })
+
+it.each([jsx, tsx])('treats division after $name postfix updates as division', (language) => {
+  const code = 'return <p><b x="{" c={i++ / 2}></b><i d={j-- / 3} /></p>'
+  const ranges = language.tokenize(code, host)
+  const tags = ranges.filter((range) => range.className === 'tag')
+  tags.sort((left, right) => left.start - right.start)
+  expect(tags.map(({ start, end }) => code.slice(start, end))).toEqual(['p', 'b', 'b', 'i', 'p'])
+})
