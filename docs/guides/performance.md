@@ -15,10 +15,10 @@ The current CI limits for the main registration profiles are:
 | Profile | Registered languages | Gzip limit |
 | --- | --- | ---: |
 | Core | None | 2.10 KB |
-| TSX | TSX | 4.45 KB |
-| Octane | TypeScript plus Octane MDX adapter | 5.80 KB |
-| Docs | CSS, HTML, JS, JSON, JSX, Markdown, Shell, TS, TSX | 6.40 KB |
-| All | All 79 definitions | 28.00 KB |
+| TSX | TSX | 4.978 KB |
+| Octane | TypeScript plus Octane MDX adapter | 6.352 KB |
+| Docs | CSS, HTML, JS, JSON, JSX, Markdown, Shell, TS, TSX | 6.919 KB |
+| All | All 79 definitions | 28.394 KB |
 
 KB uses 1,000 bytes. Run `pnpm run size` for current measured sizes and every minified, gzip and Brotli limit.
 

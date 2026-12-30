@@ -108,3 +108,18 @@ it.each([jsx, tsx])('keeps $name regexes after prefix updates', (language) => {
     expect(literals.map(({ start, end }) => code.slice(start, end))).toEqual(['/re/'])
   }
 })
+
+it.each([jsx, tsx])('skips interpolated template braces when bounding incomplete $name attributes', (language) => {
+  const prefix = 'const before = <Before />; const broken = '
+  const template = '`prefix ${{ label: "}" }.label} ' + '}'.repeat(500) + '`'
+  const code = prefix + '<A prop={'.repeat(500) + template + ' >'
+  const tags = language.tokenize(code, host).filter((range) => range.className === 'tag')
+  expect(tags.map(({ start, end }) => code.slice(start, end))).toEqual(['Before'])
+})
+
+it.each([jsx, tsx])('keeps $name tags around nested interpolated templates', (language) => {
+  const code = 'const value = <Parent text={`before } ${`inner ${{ label: "}" }.label}`} after }`} child={<Child />} />'
+  const tags = language.tokenize(code, host).filter((range) => range.className === 'tag')
+  tags.sort((left, right) => left.start - right.start)
+  expect(tags.map(({ start, end }) => code.slice(start, end))).toEqual(['Parent', 'Child'])
+})
