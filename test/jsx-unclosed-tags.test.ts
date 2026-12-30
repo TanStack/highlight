@@ -52,11 +52,11 @@ it.each([jsx, tsx])('highlights the closed half of partially closed $name nestin
   expect(ranges.filter((range) => range.className === 'tag')).toHaveLength(depth / 2)
 })
 
-it.each([jsx, tsx])('skips braces inside comments and strings when bounding $name attributes', (language) => {
+it.each([jsx, tsx])('skips braces inside comments and literals when bounding $name attributes', (language) => {
   const braces = '}'.repeat(10_000)
   const prefix = 'const before = <Before />; const broken = '
   for (const context of ['', '<Outer prop={() => ']) {
-    for (const suffix of [`/* ${braces} */ >`, `"${braces}" >`, `'${braces}' >`]) {
+    for (const suffix of [`/* ${braces} */ >`, `"${braces}" >`, `'${braces}' >`, `\`${braces}\` >`, `/[${braces}]/ >`]) {
       const code = prefix + context + '<A prop={'.repeat(10_000) + suffix
       const ranges = language.tokenize(code, host)
       const tags = ranges.filter((range) => range.className === 'tag')
@@ -71,4 +71,40 @@ line }" child={<Child value={/* } */ "}"}/>}/>;`
   const tags = language.tokenize(code, host).filter((range) => range.className === 'tag')
   tags.sort((left, right) => left.start - right.start)
   expect(tags.map(({ start, end }) => code.slice(start, end))).toEqual(['Before', 'Parent', 'Child'])
+})
+
+it.each([jsx, tsx])('preserves $name tags around templates, regexes and division', (language) => {
+  const code = 'const value = <Parent text={`before } ${<Child />} after }`} pattern={/[}\\/]/} ratio={total / count} />'
+  const ranges = language.tokenize(code, host)
+  const tags = ranges.filter((range) => range.className === 'tag')
+  tags.sort((left, right) => left.start - right.start)
+  expect(tags.map(({ start, end }) => code.slice(start, end))).toEqual(['Parent', 'Child'])
+})
+
+it.each([jsx, tsx])('treats division after $name postfix updates as division', (language) => {
+  const code = 'return <p><b x="{" c={i++ / 2}></b><i d={j-- / 3} /></p>'
+  const ranges = language.tokenize(code, host)
+  const tags = ranges.filter((range) => range.className === 'tag')
+  tags.sort((left, right) => left.start - right.start)
+  expect(tags.map(({ start, end }) => code.slice(start, end))).toEqual(['p', 'b', 'b', 'i', 'p'])
+})
+
+it.each([jsx, tsx])('keeps $name regexes after comments ending in ++', (language) => {
+  const code = 'const patterns = [\n  // C++\n  /\\.cpp$/,\n]'
+  const ranges = language.tokenize(code, host)
+  const literals = ranges.filter((range) => range.className === 'literal')
+  expect(literals.map(({ start, end }) => code.slice(start, end))).toEqual(['/\\.cpp$/'])
+})
+
+it.each([jsx, tsx])('keeps $name regexes after prefix updates', (language) => {
+  for (const code of [
+    'const value = ++/re/.lastIndex',
+    'const value = a / --/re/.lastIndex',
+    'if (ready) ++/re/.lastIndex',
+    'if (ready) {} --/re/.lastIndex',
+  ]) {
+    const ranges = language.tokenize(code, host)
+    const literals = ranges.filter((range) => range.className === 'literal')
+    expect(literals.map(({ start, end }) => code.slice(start, end))).toEqual(['/re/'])
+  }
 })

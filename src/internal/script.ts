@@ -34,9 +34,9 @@ export function collectScriptRanges(
 }
 
 function createJsxBraceScan(code: string, lastBrace: number) {
-  // A complete comment or single-line string has the same boundary in script
-  // code and JSX attributes. An ambiguous delimiter ends this scan.
-  const delimiters = /\/\/[^\n]*|\/\*[^]*?(?:\*\/|$)|(["'])(?:\\[^]|(?!\1)[^\\\n])*\1|[}>/'"`]/g
+  // Skip complete literals with known boundaries. An ambiguous delimiter
+  // ends the scan so we do not rule out a brace that could close a tag.
+  const delimiters = /\/\/[^\n]*|\/\*[^]*?(?:\*\/|$)|(["'])(?:\\[^]|(?!\1)[^\\\n])*\1|`(?:\\[^]|\$(?!\{)|[^`\\$])*`|[}>/'"`]/g
   let start = -1
   let end = -1
   let brace = -1
@@ -51,6 +51,19 @@ function createJsxBraceScan(code: string, lastBrace: number) {
     while ((match = delimiters.exec(code)) && match.index <= lastBrace) {
       if (match[0] === '}') brace = match.index
       else if (match[0].length === 1) {
+        const index = match.index
+        if (
+          match[0] === '/' &&
+          code[index - 1] !== '<' &&
+          code[index + 1] !== '>' &&
+          isRegexStart(code, index, true)
+        ) {
+          const regexEnd = findRegexEnd(code, index)
+          if (regexEnd > index + 1) {
+            delimiters.lastIndex = regexEnd
+            continue
+          }
+        }
         end = match.index
         brace = lastBrace
         break
@@ -425,9 +438,26 @@ function isTypeParameter(
   )
 }
 
-function isRegexStart(code: string, index: number) {
+function isRegexStart(code: string, index: number, jsxBraceScan = false) {
+  let end = index
+  let sameLine = true
+  while (end > 0 && /\s/.test(code[end - 1])) {
+    if (/[\r\n\u2028\u2029]/.test(code[--end])) sameLine = false
+  }
   // Keep the longest keyword, instanceof, plus its preceding word boundary.
-  const before = code.slice(0, index).trimEnd().slice(-11)
+  let before = code.slice(Math.max(0, end - 11), end)
+  if (sameLine && /(?:\+\+|--)$/.test(before)) {
+    // The brace scan must stop if it cannot safely skip a slash.
+    if (jsxBraceScan) return false
+    end -= 2
+    while (end > 0 && /\s/.test(code[end - 1])) {
+      if (/[\r\n\u2028\u2029]/.test(code[--end])) return true
+    }
+    before = code.slice(Math.max(0, end - 11), end)
+    // A word or bracket can end the operand of a postfix update. Other
+    // contexts, such as a closing control-flow parenthesis, are ambiguous.
+    if (!/[\w$\]]$/.test(before) || /\b(?:await|do|else)$/.test(before)) return true
+  }
   if (!before) return true
   if (/\b(?:case|delete|in|instanceof|of|return|throw|typeof|void|yield)$/.test(before)) {
     return true
