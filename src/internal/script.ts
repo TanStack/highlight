@@ -64,6 +64,13 @@ function createJsxBraceScan(code: string, lastBrace: number) {
             continue
           }
         }
+        if (match[0] === '`') {
+          const templateEnd = findUnambiguousTemplateEnd(code, index)
+          if (templateEnd >= 0) {
+            delimiters.lastIndex = templateEnd
+            continue
+          }
+        }
         end = match.index
         brace = lastBrace
         break
@@ -71,6 +78,62 @@ function createJsxBraceScan(code: string, lastBrace: number) {
     }
     return brace
   }
+}
+
+// A brace in an interpolation cannot close the surrounding JSX attribute.
+// Return to the regular scanner if a delimiter needs JSX or regex context.
+function findUnambiguousTemplateEnd(code: string, start: number) {
+  const depths = [0]
+  let index = start + 1
+  while (index < code.length) {
+    const top = depths.length - 1
+    const character = code[index]
+    const next = code[index + 1]
+    if (depths[top] === 0) {
+      if (character === '\\') {
+        index += 2
+        continue
+      }
+      if (character === '`') {
+        depths.pop()
+        if (!depths.length) return index + 1
+      } else if (character === '$' && next === '{') {
+        depths[top] = 1
+        index++
+      }
+    } else if (character === '`') {
+      depths.push(0)
+    } else if (character === '{') {
+      depths[top]++
+    } else if (character === '}') {
+      depths[top]--
+    } else if (character === '"' || character === "'") {
+      const end = findQuotedEnd(code, index, character)
+      if (end <= index + 1 || end >= code.length || code[end - 1] !== character) {
+        return -1
+      }
+      index = end
+      continue
+    } else if (character === '/') {
+      if (next === '/') {
+        index += 2
+        while (index < code.length && !/[\r\n\u2028\u2029]/.test(code[index])) {
+          index++
+        }
+      } else if (next === '*') {
+        const close = code.indexOf('*/', index + 2)
+        if (close < 0) return -1
+        index = close + 2
+      } else {
+        return -1
+      }
+      continue
+    } else if (character === '<') {
+      return -1
+    }
+    index++
+  }
+  return -1
 }
 
 function collectScriptInitialRanges(
