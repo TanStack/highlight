@@ -33,6 +33,33 @@ export function collectScriptRanges(
   return collectPatternRanges(code, semanticPatterns, initial, jsxText)
 }
 
+function createJsxBraceScan(code: string, lastBrace: number) {
+  // A complete comment or single-line string has the same boundary in script
+  // code and JSX attributes. An ambiguous delimiter ends this scan.
+  const delimiters = /\/\/[^\n]*|\/\*[^]*?(?:\*\/|$)|(["'])(?:\\[^]|(?!\1)[^\\\n])*\1|[}>/'"`]/g
+  let start = -1
+  let end = -1
+  let brace = -1
+
+  return (body: number) => {
+    if (body >= start && body <= end) return brace
+    start = body
+    end = lastBrace
+    brace = -1
+    delimiters.lastIndex = body
+    let match: RegExpExecArray | null
+    while ((match = delimiters.exec(code)) && match.index <= lastBrace) {
+      if (match[0] === '}') brace = match.index
+      else if (match[0].length === 1) {
+        end = match.index
+        brace = lastBrace
+        break
+      }
+    }
+    return brace
+  }
+}
+
 function collectScriptInitialRanges(
   code: string,
   jsx: boolean,
@@ -43,6 +70,7 @@ function collectScriptInitialRanges(
   // A brace after the last possible tag end cannot close a tag attribute.
   limit = jsx ? code.lastIndexOf('}', code.lastIndexOf('>')) : -1,
   failed: Array<number> = [],
+  braceScan = jsx ? createJsxBraceScan(code, limit) : undefined,
 ) {
   const tagBody = index > 0
   const objectBraces: Array<boolean> = []
@@ -208,7 +236,8 @@ function collectScriptInitialRanges(
     }
 
     const body = nameStart + nameMatch[0].length
-    if (failed[body] === limit) {
+    const childLimit = body <= limit ? Math.min(limit, braceScan!(body)) : limit
+    if (failed[body] === childLimit) {
       index++
       continue
     }
@@ -219,10 +248,11 @@ function collectScriptInitialRanges(
       jsxText,
       ranges,
       body,
-      limit,
+      childLimit,
       failed,
+      braceScan,
     )
-    if (end < 0) failed[body] = limit
+    if (end < 0) failed[body] = childLimit
     if (end < 0 || isTypeParameter(code, index, end, closing)) {
       index++
       continue
