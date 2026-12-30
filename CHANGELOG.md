@@ -1,5 +1,11 @@
 # @tanstack/highlight
 
+## 1.2.15
+
+### Patch Changes
+
+- 87c6ee6: Skip braces inside plain template strings and regex literals when bounding JSX and TSX attribute scans. Treat a slash after `++` or `--` as division.
+
 ## 1.2.14
 
 ### Patch Changes
