@@ -548,6 +548,18 @@ it.each(['js', 'ts', 'jsx', 'tsx'])('keeps regex keyword boundaries after long p
   }
 })
 
+it.each(['js', 'ts', 'jsx', 'tsx'])('treats a slash after a keyword-named property as division in %s', (lang) => {
+  for (const code of ['x = obj.return / 2 / 3', 'x = obj?.of / 2 / 3', 'x = obj.in++ / 2 / 3', 'x = $typeof / 2 / 3']) {
+    const tokens = highlighter.tokenize(code, { lang }).tokens
+    expect(tokens.map(token => token.value).join('')).toBe(code)
+    expect(tokens.filter(token => token.className === 'literal')).toEqual([])
+  }
+  for (const code of ['if (x) return /re/.test(y)', 'x = [...typeof /re/]', 'f(...void /re/)']) {
+    const tokens = highlighter.tokenize(code, { lang }).tokens
+    expect(tokens.some(token => token.className === 'literal' && token.value === '/re/')).toBe(true)
+  }
+})
+
 it.each(['js', 'ts', 'jsx', 'tsx'])('keeps lexical delimiters after object identifiers in %s', (lang) => {
   const component = lang.endsWith('x') ? 'component: <Panel value={identifierValue} />,' : ''
   const code = `const result = {
