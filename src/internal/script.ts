@@ -34,9 +34,9 @@ export function collectScriptRanges(
 }
 
 function createJsxBraceScan(code: string, lastBrace: number) {
-  // A complete comment or single-line string has the same boundary in script
-  // code and JSX attributes. An ambiguous delimiter ends this scan.
-  const delimiters = /\/\/[^\n]*|\/\*[^]*?(?:\*\/|$)|(["'])(?:\\[^]|(?!\1)[^\\\n])*\1|[}>/'"`]/g
+  // Skip complete literals with known boundaries. An ambiguous delimiter
+  // ends the scan so we do not rule out a brace that could close a tag.
+  const delimiters = /\/\/[^\n]*|\/\*[^]*?(?:\*\/|$)|(["'])(?:\\[^]|(?!\1)[^\\\n])*\1|`(?:\\[^]|\$(?!\{)|[^`\\$])*`|[}>/'"`]/g
   let start = -1
   let end = -1
   let brace = -1
@@ -51,6 +51,19 @@ function createJsxBraceScan(code: string, lastBrace: number) {
     while ((match = delimiters.exec(code)) && match.index <= lastBrace) {
       if (match[0] === '}') brace = match.index
       else if (match[0].length === 1) {
+        const index = match.index
+        if (
+          match[0] === '/' &&
+          code[index - 1] !== '<' &&
+          code[index + 1] !== '>' &&
+          isRegexStart(code, index)
+        ) {
+          const regexEnd = findRegexEnd(code, index)
+          if (regexEnd > index + 1) {
+            delimiters.lastIndex = regexEnd
+            continue
+          }
+        }
         end = match.index
         brace = lastBrace
         break

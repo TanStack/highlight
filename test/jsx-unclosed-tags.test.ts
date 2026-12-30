@@ -52,11 +52,11 @@ it.each([jsx, tsx])('highlights the closed half of partially closed $name nestin
   expect(ranges.filter((range) => range.className === 'tag')).toHaveLength(depth / 2)
 })
 
-it.each([jsx, tsx])('skips braces inside comments and strings when bounding $name attributes', (language) => {
+it.each([jsx, tsx])('skips braces inside comments and literals when bounding $name attributes', (language) => {
   const braces = '}'.repeat(10_000)
   const prefix = 'const before = <Before />; const broken = '
   for (const context of ['', '<Outer prop={() => ']) {
-    for (const suffix of [`/* ${braces} */ >`, `"${braces}" >`, `'${braces}' >`]) {
+    for (const suffix of [`/* ${braces} */ >`, `"${braces}" >`, `'${braces}' >`, `\`${braces}\` >`, `/[${braces}]/ >`]) {
       const code = prefix + context + '<A prop={'.repeat(10_000) + suffix
       const ranges = language.tokenize(code, host)
       const tags = ranges.filter((range) => range.className === 'tag')
@@ -71,4 +71,12 @@ line }" child={<Child value={/* } */ "}"}/>}/>;`
   const tags = language.tokenize(code, host).filter((range) => range.className === 'tag')
   tags.sort((left, right) => left.start - right.start)
   expect(tags.map(({ start, end }) => code.slice(start, end))).toEqual(['Before', 'Parent', 'Child'])
+})
+
+it.each([jsx, tsx])('preserves $name tags around templates, regexes and division', (language) => {
+  const code = 'const value = <Parent text={`before } ${<Child />} after }`} pattern={/[}\\/]/} ratio={total / count} />'
+  const ranges = language.tokenize(code, host)
+  const tags = ranges.filter((range) => range.className === 'tag')
+  tags.sort((left, right) => left.start - right.start)
+  expect(tags.map(({ start, end }) => code.slice(start, end))).toEqual(['Parent', 'Child'])
 })
