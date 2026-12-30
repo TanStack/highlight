@@ -459,7 +459,8 @@ function isRegexStart(code: string, index: number, jsxBraceScan = false) {
     if (!/[\w$\]]$/.test(before) || /\b(?:await|do|else)$/.test(before)) return true
   }
   if (!before) return true
-  if (/\b(?:case|delete|in|instanceof|of|return|throw|typeof|void|yield)$/.test(before)) {
+  // A keyword used as a property name, such as obj.return, ends an operand.
+  if (/(?<![\w$.])(?:case|delete|in|instanceof|of|return|throw|typeof|void|yield)$/.test(before)) {
     return true
   }
   return /[=([{,:;!&|?~+*%^<>-]$/.test(before)
