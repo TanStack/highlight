@@ -1,5 +1,11 @@
 # @tanstack/highlight
 
+## 1.2.16
+
+### Patch Changes
+
+- c1fbaaf: Treat a slash after a keyword used as a property name, such as `obj.return / 2`, as division in JavaScript and TypeScript.
+
 ## 1.2.15
 
 ### Patch Changes
