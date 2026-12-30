@@ -439,11 +439,22 @@ function isTypeParameter(
 }
 
 function isRegexStart(code: string, index: number) {
+  let end = index
+  let sameLine = true
+  while (end > 0 && /\s/.test(code[end - 1])) {
+    if (/[\r\n\u2028\u2029]/.test(code[--end])) sameLine = false
+  }
+  // Skip an update operator when checking whether its context starts an
+  // expression. A prefix update can take a regex, a postfix update cannot.
+  if (sameLine && /^(?:\+\+|--)$/.test(code.slice(Math.max(0, end - 2), end))) {
+    end -= 2
+    while (end > 0 && /\s/.test(code[end - 1])) {
+      if (/[\r\n\u2028\u2029]/.test(code[--end])) return true
+    }
+  }
   // Keep the longest keyword, instanceof, plus its preceding word boundary.
-  const before = code.slice(0, index).trimEnd().slice(-11)
+  const before = code.slice(Math.max(0, end - 11), end)
   if (!before) return true
-  // A postfix increment or decrement on the same line is followed by division.
-  if (/(?:\+\+|--)[^\S\n]*$/.test(code.slice(code.lastIndexOf('\n', index - 1) + 1, index))) return false
   if (/\b(?:case|delete|in|instanceof|of|return|throw|typeof|void|yield)$/.test(before)) {
     return true
   }

@@ -95,3 +95,10 @@ it.each([jsx, tsx])('keeps $name regexes after comments ending in ++', (language
   const literals = ranges.filter((range) => range.className === 'literal')
   expect(literals.map(({ start, end }) => code.slice(start, end))).toEqual(['/\\.cpp$/'])
 })
+
+it.each([jsx, tsx])('keeps $name regexes after prefix updates', (language) => {
+  const code = 'const value = ++/re/.lastIndex'
+  const ranges = language.tokenize(code, host)
+  const literals = ranges.filter((range) => range.className === 'literal')
+  expect(literals.map(({ start, end }) => code.slice(start, end))).toEqual(['/re/'])
+})
