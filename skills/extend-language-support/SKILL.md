@@ -9,7 +9,7 @@ description: >
 metadata:
   type: core
   library: '@tanstack/highlight'
-  library_version: '1.2.15'
+  library_version: '1.2.16'
 requires:
   - 'configure-selective-highlighting'
 sources:
