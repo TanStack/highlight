@@ -34,3 +34,20 @@ it.each([ts, tsx])('still highlights nested $name templates', (language) => {
   expect(text('number')).toEqual(['1'])
   expect(text('function')).toEqual(['f'])
 })
+
+it.each([ts, tsx])('tokenizes very deep $name templates without throwing', (language) => {
+  let nested = '1'
+  for (let level = 0; level < 5000; level++) nested = '`${' + nested + '}`'
+  expect(() => language.tokenize(nested, host)).not.toThrow()
+  expect(() => language.tokenize('`${'.repeat(20000), host)).not.toThrow()
+})
+
+it('keeps JSX text inside template expressions plain', () => {
+  const code = 'const a = `${<b>if return 1</b>}`'
+  const text = code.indexOf('if return 1')
+  expect(
+    tsx
+      .tokenize(code, host)
+      .filter((range) => range.start < text + 11 && range.end > text),
+  ).toEqual([])
+})
