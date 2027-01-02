@@ -16,21 +16,33 @@ const semanticPatterns = [
   [/\b(?:Array|Record|Promise|Readonly|Set|Map|WeakMap|WeakSet|string|number|boolean|bigint|symbol|object|unknown|never|void|any|[A-Z][A-Za-z0-9_$]*)\b/g, 'type' as const],
 ] as const
 
+// Template interpolations nest by recursion. Past this depth the inner code
+// stays plain to keep tokenization bounded.
+let templateDepth = 0
+
 export function collectScriptRanges(
   code: string,
   jsx = false,
   jsxAtLineStart = false,
-) {
-  const jsxText = jsx ? new Uint8Array(code.length) : undefined
-  const initial: Array<TokenRange> = []
-  collectScriptInitialRanges(
-    code,
-    jsx,
-    jsxAtLineStart,
-    jsxText,
-    initial,
-  )
-  return collectPatternRanges(code, semanticPatterns, initial, jsxText)
+): Array<TokenRange> {
+  if (templateDepth > 64) return []
+  templateDepth++
+  try {
+    // Spans the semantic pass must skip: JSX text and template expressions,
+    // which their own nested pass already handled or left plain.
+    const occupied = new Uint8Array(code.length)
+    const initial: Array<TokenRange> = []
+    collectScriptInitialRanges(
+      code,
+      jsx,
+      jsxAtLineStart,
+      occupied,
+      initial,
+    )
+    return collectPatternRanges(code, semanticPatterns, initial, occupied)
+  } finally {
+    templateDepth--
+  }
 }
 
 function createJsxBraceScan(code: string, lastBrace: number) {
@@ -140,7 +152,7 @@ function collectScriptInitialRanges(
   code: string,
   jsx: boolean,
   jsxAtLineStart: boolean,
-  jsxText: Uint8Array | undefined,
+  occupied: Uint8Array,
   ranges: Array<TokenRange>,
   index = 0,
   // A brace after the last possible tag end cannot close a tag attribute.
@@ -176,7 +188,7 @@ function collectScriptInitialRanges(
         while (index < code.length && code[index] !== '<' && code[index] !== '{') {
           index++
         }
-        jsxText!.fill(1, start, index)
+        occupied.fill(1, start, index)
         continue
       }
     }
@@ -215,7 +227,9 @@ function collectScriptInitialRanges(
     }
 
     if (character === '`') {
+      const start = index
       index = collectTemplateRanges(code, index, ranges, jsx, jsxAtLineStart)
+      occupied.fill(1, start, index)
       continue
     }
 
@@ -321,7 +335,7 @@ function collectScriptInitialRanges(
       code,
       true,
       jsxAtLineStart,
-      jsxText,
+      occupied,
       ranges,
       body,
       childLimit,
@@ -404,6 +418,9 @@ function collectTemplateRanges(
 }
 
 function findInterpolationEnd(code: string, start: number) {
+  // Nested templates keep their outer brace depths here instead of on the
+  // call stack.
+  const outer: Array<number> = []
   let depth = 1
   let index = start
 
@@ -415,8 +432,13 @@ function findInterpolationEnd(code: string, start: number) {
       index = findQuotedEnd(code, index, character)
       continue
     }
-    if (character === '`') {
-      index = skipTemplate(code, index)
+    if (character === '`' || (character === '}' && depth === 1 && outer.length)) {
+      if (character === '}') depth = outer.pop()!
+      index = skipTemplateText(code, index + 1)
+      if (code[index - 1] === '{') {
+        outer.push(depth)
+        depth = 1
+      }
       continue
     }
     if (character === '/' && next === '/') {
@@ -440,15 +462,13 @@ function findInterpolationEnd(code: string, start: number) {
   return -1
 }
 
-function skipTemplate(code: string, start: number) {
-  let index = start + 1
+// Returns the index after the closing backtick or after the next `${`.
+function skipTemplateText(code: string, index: number) {
   while (index < code.length) {
     if (code[index] === '\\') index += 2
     else if (code[index] === '`') return index + 1
-    else if (code[index] === '$' && code[index + 1] === '{') {
-      const end = findInterpolationEnd(code, index + 2)
-      index = end < 0 ? code.length : end + 1
-    } else index++
+    else if (code[index] === '$' && code[index + 1] === '{') return index + 2
+    else index++
   }
   return code.length
 }
