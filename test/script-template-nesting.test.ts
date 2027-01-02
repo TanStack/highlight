@@ -5,19 +5,22 @@ import { tsx } from '../src/languages/tsx'
 const host = { hasLanguage: () => false, tokenize: () => [] }
 
 it.each([ts, tsx])('keeps $name template highlighting bounded', (language) => {
-  const stringIsHighlighted = (depth: number) => {
-    const inner = '"innermost"'
+  const inner = 'return "innermost" 123 true f()'
+  const innerRanges = (depth: number) => {
     let code = inner
     for (let level = 0; level < depth; level++) {
       code = '`prefix ${' + code + '} suffix`'
     }
-    return language.tokenize(code, host).some(
-      ({ start, end, className }) =>
-        className === 'string' && code.slice(start, end) === inner,
-    )
+    const start = code.indexOf(inner)
+    const end = start + inner.length
+    return language
+      .tokenize(code, host)
+      .filter((range) => range.start < end && range.end > start)
+      .sort((a, b) => a.start - b.start)
+      .map((range) => code.slice(range.start, range.end))
   }
-  expect(stringIsHighlighted(64)).toBe(true)
-  expect(stringIsHighlighted(65)).toBe(false)
+  expect(innerRanges(64)).toEqual(['return', '"innermost"', '123', 'true', 'f'])
+  expect(innerRanges(65)).toEqual([])
 })
 
 it.each([ts, tsx])('still highlights nested $name templates', (language) => {

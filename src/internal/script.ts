@@ -28,16 +28,18 @@ export function collectScriptRanges(
   if (templateDepth > 64) return []
   templateDepth++
   try {
-    const jsxText = jsx ? new Uint8Array(code.length) : undefined
+    // Spans the semantic pass must skip: JSX text and template expressions,
+    // which their own nested pass already handled or left plain.
+    const occupied = new Uint8Array(code.length)
     const initial: Array<TokenRange> = []
     collectScriptInitialRanges(
       code,
       jsx,
       jsxAtLineStart,
-      jsxText,
+      occupied,
       initial,
     )
-    return collectPatternRanges(code, semanticPatterns, initial, jsxText)
+    return collectPatternRanges(code, semanticPatterns, initial, occupied)
   } finally {
     templateDepth--
   }
@@ -150,7 +152,7 @@ function collectScriptInitialRanges(
   code: string,
   jsx: boolean,
   jsxAtLineStart: boolean,
-  jsxText: Uint8Array | undefined,
+  occupied: Uint8Array,
   ranges: Array<TokenRange>,
   index = 0,
   // A brace after the last possible tag end cannot close a tag attribute.
@@ -186,7 +188,7 @@ function collectScriptInitialRanges(
         while (index < code.length && code[index] !== '<' && code[index] !== '{') {
           index++
         }
-        jsxText!.fill(1, start, index)
+        occupied.fill(1, start, index)
         continue
       }
     }
@@ -225,7 +227,9 @@ function collectScriptInitialRanges(
     }
 
     if (character === '`') {
+      const start = index
       index = collectTemplateRanges(code, index, ranges, jsx, jsxAtLineStart)
+      occupied.fill(1, start, index)
       continue
     }
 
@@ -331,7 +335,7 @@ function collectScriptInitialRanges(
       code,
       true,
       jsxAtLineStart,
-      jsxText,
+      occupied,
       ranges,
       body,
       childLimit,
