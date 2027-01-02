@@ -1,5 +1,11 @@
 # @tanstack/highlight
 
+## 1.2.18
+
+### Patch Changes
+
+- 93982d2: Keep highlighting responsive for deeply nested JavaScript and TypeScript templates. Past 64 levels, leave the innermost expression plain. JSX text inside a template expression now stays plain, like other JSX text.
+
 ## 1.2.17
 
 ### Patch Changes
